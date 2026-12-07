@@ -324,6 +324,17 @@ router.put('/:id', allowRoles(...STAFF), async (req, res) => {
   delete b.totalDemand;
   delete b.feeAssignments;
 
+  if (b.admissionCategory && b.admissionCategory !== existing.admissionCategory) {
+    try {
+      const normalized = normalizeAdmissionCategory(b.admissionCategory, b.medicalNotes ?? existing.medicalNotes);
+      const feeAssignment = await createFeeAssignment(b.classId || existing.classId, normalized, 'student-edit', req.user.name);
+      b.admissionCategory = normalized;
+      b.totalDemand = feeAssignment.annualFee;
+    } catch (error) {
+      return res.status(400).json({ error: error.message });
+    }
+  }
+
   const updatedDoc = await col('students').updateOne({ _id: req.params.id }, b);
   invalidateStudentsCache();
   res.json(updatedDoc);
