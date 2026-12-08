@@ -43,16 +43,21 @@ export default function Outstanding() {
 
   // Filter records
   const filtered = useMemo(() => {
+    const selectedClass = gradeFilter === 'ALL' ? null : classes.find((c) => c._id === gradeFilter);
     return records.filter((r) => {
-      const matchesGrade = gradeFilter === 'ALL' || r.grade.toLowerCase() === gradeFilter.toLowerCase();
-      if (!matchesGrade) return false;
+      if (gradeFilter !== 'ALL') {
+        if (!selectedClass) return false;
+        const matchesGrade = (r.grade || '').toLowerCase() === (selectedClass.name || '').toLowerCase();
+        const matchesSection = (r.section || '').toLowerCase() === (selectedClass.section || '').toLowerCase();
+        if (!matchesGrade || !matchesSection) return false;
+      }
 
       if (duesFilter === 'DEFAULTERS') return r.outstandingAmount > 0;
       if (duesFilter === 'OVER_5K') return r.outstandingAmount >= 5000;
       if (duesFilter === 'OVER_10K') return r.outstandingAmount >= 10000;
       return true; // ALL
     });
-  }, [records, gradeFilter, duesFilter]);
+  }, [records, classes, gradeFilter, duesFilter]);
 
   const defaultersOnly = useMemo(() => {
     return filtered.filter((r) => r.outstandingAmount > 0);
@@ -355,7 +360,7 @@ export default function Outstanding() {
           >
             <option value="ALL">All Grades / Standards</option>
             {classes.map((c) => (
-              <option key={c._id} value={c.name}>{formatClass(c)}</option>
+              <option key={c._id} value={c._id}>{formatClass(c)}</option>
             ))}
           </select>
 
